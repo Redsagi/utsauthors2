@@ -1,0 +1,623 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>UTS — Thinkers & Theories Quiz</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;0,700;1,400;1,600&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:#0a0c14; --surface:#12151f; --surface2:#181c2a; --surface3:#1e2235;
+    --accent:#c9a84c; --accent2:#5fa8d3; --accent3:#a78bfa; --accent4:#f4845f;
+    --text:#e2dff0; --muted:#6b6e87;
+    --correct:#52c98a; --wrong:#ef6c7e;
+    --border:rgba(255,255,255,0.07); --border2:rgba(255,255,255,0.12);
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:'Outfit',sans-serif;min-height:100vh;overflow-x:hidden;}
+  body::before{content:'';position:fixed;top:-300px;left:-300px;width:700px;height:700px;background:radial-gradient(circle,rgba(167,139,250,0.05)0%,transparent 65%);pointer-events:none;z-index:0;}
+  body::after{content:'';position:fixed;bottom:-300px;right:-200px;width:600px;height:600px;background:radial-gradient(circle,rgba(201,168,76,0.06)0%,transparent 65%);pointer-events:none;z-index:0;}
+  .screen{display:none;position:relative;z-index:1;}
+  .screen.active{display:block;}
+
+  /* HOME */
+  #home{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:2.5rem 1.5rem;text-align:center;}
+  .home-eyebrow{font-size:.65rem;font-weight:600;letter-spacing:.25em;text-transform:uppercase;color:var(--accent);margin-bottom:1.5rem;}
+  .home-title{font-family:'Cormorant Garamond',serif;font-size:clamp(3rem,8vw,5.5rem);font-weight:700;line-height:1;margin-bottom:.4rem;}
+  .home-title em{font-style:italic;color:var(--accent);}
+  .home-sub{font-family:'Cormorant Garamond',serif;font-size:clamp(.95rem,2.5vw,1.2rem);font-style:italic;color:var(--muted);margin-bottom:2rem;}
+  .legend{display:flex;flex-wrap:wrap;justify-content:center;gap:.6rem;max-width:680px;margin-bottom:2rem;}
+  .legend-item{display:flex;align-items:center;gap:.45rem;font-size:.75rem;color:var(--muted);}
+  .legend-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;}
+  .thinker-showcase{display:flex;flex-wrap:wrap;justify-content:center;gap:.6rem;max-width:720px;margin-bottom:2.5rem;}
+  .thinker-chip{background:var(--surface);border:1px solid var(--border2);border-radius:8px;padding:.4rem .85rem;font-size:.78rem;font-weight:500;color:var(--muted);cursor:default;transition:all .2s;}
+  .thinker-chip:hover{color:var(--text);border-color:var(--accent3);}
+  .thinker-chip.featured{color:var(--accent);border-color:rgba(201,168,76,.3);}
+  .mode-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(185px,1fr));gap:1rem;max-width:800px;width:100%;margin-bottom:1rem;}
+  .mode-card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:1.4rem 1.2rem;cursor:pointer;transition:all .25s;text-align:left;position:relative;overflow:hidden;}
+  .mode-card::after{content:'';position:absolute;bottom:0;left:0;right:0;height:2px;background:linear-gradient(90deg,var(--c1),var(--c2));transform:scaleX(0);transition:transform .3s;}
+  .mode-card:hover::after{transform:scaleX(1);}
+  .mode-card:hover{border-color:var(--border2);transform:translateY(-3px);box-shadow:0 12px 40px rgba(0,0,0,.4);}
+  .m1{--c1:var(--accent);--c2:var(--accent4);}
+  .m2{--c1:var(--accent2);--c2:var(--accent3);}
+  .m3{--c1:var(--correct);--c2:var(--accent2);}
+  .m4{--c1:var(--wrong);--c2:var(--accent3);}
+  .m5{--c1:var(--accent4);--c2:var(--accent);}
+  .mode-icon{font-size:1.5rem;margin-bottom:.7rem;display:block;}
+  .mode-title{font-size:.9rem;font-weight:600;color:var(--text);margin-bottom:.3rem;}
+  .mode-desc{font-size:.72rem;color:var(--muted);line-height:1.5;}
+  .mode-count{font-size:.68rem;font-weight:700;letter-spacing:.1em;color:var(--accent);margin-top:.8rem;text-transform:uppercase;}
+
+  /* QUIZ */
+  #quiz{min-height:100vh;padding:2rem 1.5rem 3rem;max-width:820px;margin:0 auto;}
+  .quiz-topbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:1.5rem;flex-wrap:wrap;gap:.8rem;}
+  .quiz-brand{font-family:'Cormorant Garamond',serif;font-size:1rem;font-style:italic;color:var(--muted);}
+  .quiz-pills{display:flex;gap:.6rem;align-items:center;}
+  .pill{font-size:.72rem;font-weight:600;letter-spacing:.1em;text-transform:uppercase;padding:.3rem .8rem;border-radius:20px;background:var(--surface2);border:1px solid var(--border2);color:var(--accent);}
+  .pill.blue{color:var(--accent2);}
+  .progress-track{width:100%;height:2px;background:var(--border);border-radius:2px;margin-bottom:2.5rem;overflow:hidden;}
+  .progress-fill{height:100%;background:linear-gradient(90deg,var(--accent3),var(--accent));border-radius:2px;transition:width .5s cubic-bezier(.4,0,.2,1);}
+  .q-card{background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:2rem;margin-bottom:1.5rem;animation:riseUp .35s cubic-bezier(.4,0,.2,1);position:relative;overflow:hidden;}
+  .q-card::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,var(--accent3),transparent);opacity:.5;}
+  @keyframes riseUp{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:translateY(0)}}
+  .q-meta-row{display:flex;align-items:center;gap:.6rem;margin-bottom:1.2rem;flex-wrap:wrap;}
+  .q-badge{font-size:.62rem;font-weight:700;letter-spacing:.15em;text-transform:uppercase;padding:.22rem .65rem;border-radius:5px;}
+  .q-badge.who  {background:rgba(201,168,76,.1);  color:var(--accent);  border:1px solid rgba(201,168,76,.2);}
+  .q-badge.what {background:rgba(95,168,211,.1);  color:var(--accent2); border:1px solid rgba(95,168,211,.2);}
+  .q-badge.quote{background:rgba(82,201,138,.1);  color:var(--correct); border:1px solid rgba(82,201,138,.2);}
+  .q-badge.tf   {background:rgba(244,132,95,.1);  color:var(--accent4); border:1px solid rgba(244,132,95,.2);}
+  .q-mod-label{font-size:.65rem;color:var(--muted);letter-spacing:.08em;text-transform:uppercase;margin-left:auto;}
+
+  /* Quote block */
+  .q-quote-block{border-left:2px solid var(--accent);padding:.8rem 1.1rem;margin-bottom:1.4rem;background:rgba(201,168,76,.04);border-radius:0 8px 8px 0;}
+  .q-quote-mark{font-family:'Cormorant Garamond',serif;font-size:2.2rem;color:var(--accent);opacity:.4;line-height:.6;display:block;margin-bottom:.4rem;}
+  .q-quote-text{font-family:'Cormorant Garamond',serif;font-size:clamp(1rem,2.8vw,1.25rem);line-height:1.65;color:var(--text);font-style:italic;}
+  .q-question-label{font-size:.75rem;font-weight:500;color:var(--muted);margin-top:.8rem;letter-spacing:.04em;}
+
+  /* T/F block */
+  .q-tf-block{margin-bottom:1.6rem;}
+  .q-tf-stmt{font-family:'Cormorant Garamond',serif;font-size:clamp(1rem,2.8vw,1.22rem);line-height:1.65;color:var(--text);font-style:italic;}
+  .changed{color:var(--accent4);text-decoration:underline;text-underline-offset:3px;font-weight:600;}
+
+  /* Plain */
+  .q-plain-wrap{margin-bottom:1.6rem;}
+  .q-text{font-family:'Cormorant Garamond',serif;font-size:clamp(1rem,2.8vw,1.22rem);line-height:1.55;color:var(--text);}
+
+  /* Options */
+  .options{display:flex;flex-direction:column;gap:.65rem;}
+  .option{display:flex;align-items:flex-start;gap:.9rem;background:var(--surface2);border:1.5px solid var(--border);border-radius:11px;padding:.95rem 1.15rem;cursor:pointer;transition:all .2s;font-size:.9rem;line-height:1.45;}
+  .option:hover:not(.locked){border-color:rgba(167,139,250,.35);background:rgba(167,139,250,.06);}
+  .option.correct{border-color:var(--correct);background:rgba(82,201,138,.09);color:var(--correct);}
+  .option.wrong  {border-color:var(--wrong);  background:rgba(239,108,126,.09);color:var(--wrong);}
+  .option.revealed{border-color:rgba(82,201,138,.2);background:rgba(82,201,138,.04);color:var(--muted);cursor:default;}
+  .opt-key{min-width:24px;height:24px;border-radius:6px;background:var(--surface3);font-size:.7rem;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px;color:var(--muted);transition:all .2s;}
+  .option.correct .opt-key{background:var(--correct);color:#061a10;}
+  .option.wrong   .opt-key{background:var(--wrong);color:#1a0508;}
+  .option.revealed .opt-key{background:rgba(82,201,138,.15);color:rgba(82,201,138,.5);}
+  .explanation{margin-top:1.2rem;padding:1rem 1.2rem;background:linear-gradient(135deg,rgba(95,168,211,.05),rgba(167,139,250,.05));border-left:2px solid var(--accent3);border-radius:0 10px 10px 0;font-size:.87rem;line-height:1.6;color:var(--text);animation:fadeIn .3s ease;}
+  .explanation strong{color:var(--accent3);}
+  .explanation em{color:var(--accent);font-style:normal;}
+  @keyframes fadeIn{from{opacity:0}to{opacity:1}}
+  .quiz-nav{display:flex;justify-content:space-between;align-items:center;}
+  .btn{font-family:'Outfit',sans-serif;font-size:.88rem;font-weight:600;padding:.75rem 1.8rem;border-radius:10px;border:none;cursor:pointer;transition:all .2s;letter-spacing:.02em;}
+  .btn-gold{background:var(--accent);color:#1a1000;}
+  .btn-gold:hover:not(:disabled){background:#d9b85c;transform:translateY(-1px);box-shadow:0 6px 24px rgba(201,168,76,.25);}
+  .btn-ghost{background:transparent;color:var(--muted);border:1px solid var(--border);}
+  .btn-ghost:hover:not(:disabled){border-color:var(--border2);color:var(--text);}
+  .btn:disabled{opacity:.35;cursor:not-allowed;transform:none!important;}
+
+  /* RESULTS */
+  #results{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:2.5rem 1.5rem;text-align:center;}
+  .results-eyebrow{font-size:.65rem;letter-spacing:.25em;text-transform:uppercase;color:var(--muted);margin-bottom:.8rem;}
+  .results-pct{font-family:'Cormorant Garamond',serif;font-size:clamp(5rem,14vw,9rem);font-weight:700;line-height:1;}
+  .results-pct.good{color:var(--correct);}
+  .results-pct.ok{color:var(--accent);}
+  .results-pct.low{color:var(--wrong);}
+  .results-fraction{font-size:.85rem;color:var(--muted);margin-top:-.3rem;margin-bottom:.5rem;}
+  .results-msg{font-family:'Cormorant Garamond',serif;font-style:italic;font-size:clamp(1.1rem,3vw,1.4rem);color:var(--text);margin-bottom:2.5rem;max-width:500px;line-height:1.4;}
+  .breakdown{max-width:640px;width:100%;margin-bottom:2.5rem;text-align:left;}
+  .breakdown-head{font-size:.65rem;font-weight:600;letter-spacing:.2em;text-transform:uppercase;color:var(--muted);margin-bottom:1rem;text-align:center;}
+  .bd-row{display:flex;align-items:center;gap:.8rem;padding:.65rem 0;border-bottom:1px solid var(--border);font-size:.83rem;}
+  .bd-row:last-child{border-bottom:none;}
+  .bd-label{color:var(--muted);min-width:90px;font-size:.75rem;}
+  .bd-name{flex:1;color:var(--text);font-weight:500;}
+  .bd-bar-wrap{width:90px;height:5px;background:var(--border);border-radius:3px;overflow:hidden;}
+  .bd-bar{height:100%;border-radius:3px;}
+  .bd-frac{color:var(--accent);font-weight:600;min-width:36px;text-align:right;font-size:.8rem;}
+  .results-btns{display:flex;gap:1rem;flex-wrap:wrap;justify-content:center;}
+</style>
+</head>
+<body>
+
+<!-- HOME -->
+<div id="home" class="screen active">
+  <div class="home-eyebrow">GED0019 · Understanding the Self · Prof. Samodio</div>
+  <h1 class="home-title">Thinkers &<br><em>Theories</em></h1>
+  <p class="home-sub">Slide quotes · Identify the thinker · Spot the changed word</p>
+
+  <div class="legend">
+    <div class="legend-item"><div class="legend-dot" style="background:var(--accent)"></div>Who Said / Did This?</div>
+    <div class="legend-item"><div class="legend-dot" style="background:var(--accent2)"></div>What Did They Believe?</div>
+    <div class="legend-item"><div class="legend-dot" style="background:var(--correct)"></div>Exact Slide Quote</div>
+    <div class="legend-item"><div class="legend-dot" style="background:var(--accent4)"></div>True or False — Spot the Change</div>
+  </div>
+
+  <div class="thinker-showcase" id="thinkerShowcase"></div>
+
+  <div class="mode-grid">
+    <div class="mode-card m1" onclick="startMode('who')">
+      <span class="mode-icon">🎭</span>
+      <div class="mode-title">Who Said This?</div>
+      <div class="mode-desc">A key idea is shown — identify the philosopher or theorist.</div>
+      <div class="mode-count" id="cnt-who">— questions</div>
+    </div>
+    <div class="mode-card m2" onclick="startMode('what')">
+      <span class="mode-icon">🧠</span>
+      <div class="mode-title">What Did They Believe?</div>
+      <div class="mode-desc">A thinker's name — pick their correct theory or concept.</div>
+      <div class="mode-count" id="cnt-what">— questions</div>
+    </div>
+    <div class="mode-card m3" onclick="startMode('quote')">
+      <span class="mode-icon">📜</span>
+      <div class="mode-title">Slide Quotes</div>
+      <div class="mode-desc">Exact phrases from the lecture slides — who said it?</div>
+      <div class="mode-count" id="cnt-quote">— questions</div>
+    </div>
+    <div class="mode-card m4" onclick="startMode('tf')">
+      <span class="mode-icon">🔍</span>
+      <div class="mode-title">Spot the Change</div>
+      <div class="mode-desc">A slide statement with 1–3 words altered. True or False?</div>
+      <div class="mode-count" id="cnt-tf">— questions</div>
+    </div>
+    <div class="mode-card m5" onclick="startMode('all')">
+      <span class="mode-icon">⚡</span>
+      <div class="mode-title">Full Mix</div>
+      <div class="mode-desc">All question types shuffled — the ultimate challenge.</div>
+      <div class="mode-count" id="cnt-all">— questions</div>
+    </div>
+  </div>
+</div>
+
+<!-- QUIZ -->
+<div id="quiz" class="screen">
+  <div class="quiz-topbar">
+    <div class="quiz-brand">Thinkers &amp; Theories</div>
+    <div class="quiz-pills">
+      <div class="pill" id="qCounter">Q 1 / 40</div>
+      <div class="pill blue" id="scoreDisplay">Score: 0</div>
+    </div>
+  </div>
+  <div class="progress-track"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
+  <div class="q-card" id="qCard">
+    <div class="q-meta-row">
+      <span class="q-badge" id="qBadge">Who Said?</span>
+      <span class="q-mod-label" id="qModLabel">M1</span>
+    </div>
+    <div id="qBody"></div>
+    <div class="options" id="optionsContainer"></div>
+    <div class="explanation" id="explanation" style="display:none"></div>
+  </div>
+  <div class="quiz-nav">
+    <button class="btn btn-ghost" onclick="goHome()">← Exit</button>
+    <button class="btn btn-gold" id="nextBtn" onclick="nextQuestion()" disabled>Next →</button>
+  </div>
+</div>
+
+<!-- RESULTS -->
+<div id="results" class="screen">
+  <div class="results-eyebrow">Results</div>
+  <div class="results-pct" id="resPct">0%</div>
+  <div class="results-fraction" id="resFrac">0 / 0 correct</div>
+  <div class="results-msg" id="resMsg">Keep reviewing!</div>
+  <div class="breakdown" id="breakdown"><div class="breakdown-head">Breakdown by Module</div></div>
+  <div class="results-btns">
+    <button class="btn btn-gold" onclick="goHome()">Try Again</button>
+    <button class="btn btn-ghost" onclick="retryWrong()">Review Mistakes</button>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════
+// QUESTION BANK
+// type: 'who' | 'what' | 'quote' | 'tf'
+// quote questions: quoteText + questionLabel
+// tf questions: stmtHtml with <span class="changed"> on altered words
+//               answer 0=True, 1=False
+// ═══════════════════════════════════════════════════
+const Q = [
+
+// ── WHO SAID THIS ──────────────────────────────────
+
+{type:'who',mod:'M1 · Philosophical',
+ text:'Coined the philosophical principle "I act therefore I am" — the self is best understood as a pattern of behavior, not a ghost in the machine.',
+ opts:['Paul Churchland','Maurice Merleau-Ponty','Gilbert Ryle','Sigmund Freud'],ans:2,
+ exp:'<strong>Gilbert Ryle.</strong> From the slides: "Ryle\'s concept of the human self thus provided the philosophical principle, \'I act therefore I am.\' In short, the self is the same as bodily behavior." He coined "ghost in the machine" to mock Cartesian dualism.'},
+
+{type:'who',mod:'M1 · Philosophical',
+ text:'"I think therefore I am" (Cogito, ergo sum) — the act of being self-conscious is itself proof that a self exists. He argued for mind-body dualism: the thinking self is nonmaterial and immortal; the physical body is material and mortal.',
+ opts:['John Locke','Aristotle','Immanuel Kant','René Descartes'],ans:3,
+ exp:'<strong>René Descartes.</strong> From the slides: "For Descartes, the essence of the self is a thinking entity that doubts, understands, analyzes, questions, and reasons." His two dimensions of self: the thinking soul (immortal, nonmaterial) and the physical body (mortal, governed by physical laws).'},
+
+{type:'who',mod:'M1 · Philosophical',
+ text:'The self is inseparable from the brain and the physiology of the body. "The mind does not really exist. It is the brain and not the imaginary mind that gives us our sense of self."',
+ opts:['Gilbert Ryle','Maurice Merleau-Ponty','Paul Churchland','Immanuel Kant'],ans:2,
+ exp:'<strong>Paul Churchland.</strong> Most radically materialist view in the module. The slides state this almost verbatim. No brain = no self. There is no separate "mind" — only the physical brain produces our sense of self.'},
+
+{type:'who',mod:'M1 · Philosophical',
+ text:'Taught that "I AM my body" — not "I have my body." The body is a subject, not an object. All knowledge of ourselves is based on subjective, embodied experience.',
+ opts:['Aristotle','Gilbert Ryle','Paul Churchland','Maurice Merleau-Ponty'],ans:3,
+ exp:'<strong>Maurice Merleau-Ponty.</strong> The slides contrast two views: "I HAVE my body" (body as mere possession — prone to abuse) vs. "I AM my body" (body as subject — what you do to your body, you do to yourself). Merleau-Ponty holds the second view.'},
+
+{type:'who',mod:'M1 · Philosophical',
+ text:'Believed the human mind at birth is a tabula rasa — a blank slate. Personal identity is constructed primarily from sense experiences: what we see, hear, smell, taste, and feel.',
+ opts:['David Hume','Immanuel Kant','John Locke','Sigmund Freud'],ans:2,
+ exp:'<strong>John Locke.</strong> From the slides: "For Locke, the human mind at birth is tabula rasa or blank slate. The self or personal identity is constructed primarily from sense experiences." Experience writes the self — delete the experiences, delete the self.'},
+
+{type:'who',mod:'M1 · Philosophical',
+ text:'If you carefully examine your sense experience through introspection, you discover there is NO self — only impressions and ideas. The idea of personal identity is a result of imagination.',
+ opts:['Immanuel Kant','John Locke','David Hume','Plato'],ans:2,
+ exp:'<strong>David Hume.</strong> From the slides: he categorized experience into impressions (basic objects of sensation) and ideas (copies of impressions). "The idea of personal identity is a result of imagination." You never find a stable self — only a stream of perceptions.'},
+
+{type:'who',mod:'M1 · Philosophical',
+ text:'The self consists of three parts — reason, spirit or passion, and physical appetite — and genuine happiness can only be achieved when reason is in control of the other two.',
+ opts:['Socrates','Aristotle','Plato','St. Augustine'],ans:2,
+ exp:'<strong>Plato</strong> and his Tripartite Soul. From the slides: "Plato believes genuine happiness can only be achieved by people who consistently make sure that their Reason is in control of their Spirits and Appetites." The chariot analogy illustrates this.'},
+
+{type:'who',mod:'M1 · Philosophical',
+ text:'The body and soul are ONE inseparable thing. The soul is the Form of the body and cannot exist without it. He identified three kinds of soul: vegetative, sentient, and rational.',
+ opts:['Plato','Descartes','Aristotle','St. Augustine'],ans:2,
+ exp:'<strong>Aristotle.</strong> From the slides: "For Aristotle, the body and soul are not two separate elements but are one thing. The soul dies along with the body." This is hylomorphism — directly opposite to Plato\'s immortal, separable soul.'},
+
+{type:'who',mod:'M2 · Sociological',
+ text:'Created the Looking-Glass Self (1902) — the idea that "self grows out of society\'s perception" and that people shape themselves based on others\' perception.',
+ opts:['George Herbert Mead','Jean Baudrillard','Gerry Lanuza','Charles Horton Cooley'],ans:3,
+ exp:'<strong>Charles Horton Cooley (1902).</strong> Three steps from the slides: (1) we imagine how we appear to others, (2) we imagine their judgment of that appearance, (3) we develop our sense of self through that perceived judgment.'},
+
+{type:'who',mod:'M2 · Sociological',
+ text:'Declared that postmodern individuals achieve self-identity through prestige symbols that they consume. Advertisement and mass media influence people to consume goods not for their utility but for the feeling of goodness and power compared to others.',
+ opts:['Gerry Lanuza','George Herbert Mead','Charles Cooley','Jean Baudrillard'],ans:3,
+ exp:'<strong>Jean Baudrillard.</strong> Slide quote: "Postmodern person has become insatiable consumer and may never be satisfied in his or her life. Therefore, the self may be in a never ending search for prestige in the postmodern society."'},
+
+{type:'who',mod:'M4 · Psychological',
+ text:'Divided the self into the Pure Ego (I-self, "the thinker that does the thinking") and the Me-self (with three components: Material Self, Social Self, and Spiritual Self). Called the Father of American Psychology.',
+ opts:['Sigmund Freud','Carl Jung','Carl Rogers','William James'],ans:3,
+ exp:'<strong>William James (1842–1910).</strong> The slide states: "The self is the totality of all that a person can call his or hers." The Pure Ego provides continuity of past, present, and future selves through a continual stream of consciousness.'},
+
+{type:'who',mod:'M4 · Psychological',
+ text:'Posited that individuals possess internal standards ("self-guides") against which they compare their actual self — specifically the ideal self (aspirations) and the ought self (obligations).',
+ opts:['Carl Rogers','Albert Bandura','Edward Tory Higgins','Donald Winnicott'],ans:2,
+ exp:'<strong>Edward Tory Higgins (1946–).</strong> Self-Discrepancy Theory. Ideal self discrepancy → dejection/sadness. Ought self discrepancy → agitation/anxiety/guilt. Different internal standards produce distinctly different emotional consequences.'},
+
+{type:'who',mod:'M5 · Physical',
+ text:'Described the body not just as a vessel but as a "dynamic expression of one\'s psychological state." Introduced the concept of "character armor" to describe how psychological tension is stored in the body.',
+ opts:['William James','B.F. Skinner','Carl Jung','Wilhelm Reich'],ans:3,
+ exp:'<strong>Wilhelm Reich.</strong> His theories on "character armor" and "orgone energy" highlight the inseparable link between physical and psychological realms. The slides note this as his unique perspective.'},
+
+{type:'who',mod:'M8 · Spiritual',
+ text:'A Holocaust survivor and psychiatrist who developed Logotherapy — arguing that the primary human drive is not pleasure or power but the search for meaning, even in suffering.',
+ opts:['Alfred Adler','William James','Carl Jung','Viktor Frankl'],ans:3,
+ exp:'<strong>Viktor Frankl (1905–1997).</strong> Author of Man\'s Search for Meaning. His three sources of meaning from the slides: Love (bonds between people), Work (purpose and goals), and Suffering (finding meaning in unavoidable pain).'},
+
+{type:'who',mod:'M10 · Political',
+ text:'A psychologist, educator, and former CHED chairperson who identified that the strengths and weaknesses of the Filipino character are rooted in 10 factors, including Home Environment, History, Social Environment, and Religion.',
+ opts:['Jose Rizal','Virgilio Enriquez','Renato Constantino','Dr. Patricia B. Licuanan'],ans:3,
+ exp:'<strong>Dr. Patricia B. Licuanan.</strong> Her 10 factors: Home Environment, History, Social Environment, Educational System, Culture and Language, Religion, Economic Environment, Political Environment, Mass Media, and Leadership and Role Models.'},
+
+// ── WHAT DID THEY BELIEVE ──────────────────────────
+
+{type:'what',mod:'M1 · Philosophical',
+ text:'What are the TWO dimensions of the self according to Descartes?',
+ opts:['Conscious self and unconscious self','Rational self and emotional self','Thinking self (soul) — nonmaterial and immortal; and physical body — material and mortal','Moral self and social self'],ans:2,
+ exp:'<strong>Two dimensions:</strong> (1) The thinking self/soul — nonmaterial, immortal, conscious, independent of physical laws. (2) The physical body — material, mortal, non-thinking, governed by physical laws. Mind-body dualism.'},
+
+{type:'what',mod:'M2 · Sociological',
+ text:'In Mead\'s theory, what does the "I" represent — as DISTINCT from the "Me"?',
+ opts:['The internalized attitudes and demands of other people','The physical body as observed by others','The subjective, active, spontaneous and unique side of the individual','The social roles one performs publicly'],ans:2,
+ exp:'<strong>"I" = subjective element, active side of the self.</strong> From the slides: "I — Subjective element and active side of the self. It represents the spontaneous and unique side of the individual." The "Me" is the objective element representing internalized attitudes of others.'},
+
+{type:'what',mod:'M2 · Sociological',
+ text:'Mead identified THREE activities that develop the self. Which one develops the self by teaching individuals to understand rules they must abide by?',
+ opts:['Language','Play','Games','Imitation'],ans:2,
+ exp:'<strong>Games</strong> develops self by showing individuals that there are rules one must abide by to succeed. Language = self develops through symbols and words. Play = self develops through role-taking. Games (ages 8–9) completes the self by introducing the concept of the "generalized other."'},
+
+{type:'what',mod:'M3 · Anthropological',
+ text:'In Van Gennep\'s Rite of Passage, what specifically characterizes the LIMINALITY phase?',
+ opts:['The individual is separated from their old identity','The individual is fully reintegrated with a new status','The individual is in an in-between state — no longer old self, not yet new self','The individual publicly celebrates their new role'],ans:2,
+ exp:'<strong>Liminality</strong> = the core phase characterized by ambiguity and paradox. You are in-between — stripped of the old identity but not yet given the new one. Example from the slides: the graduation ceremony itself is the liminal phase.'},
+
+{type:'what',mod:'M3 · Anthropological',
+ text:'What is the precise distinction between ETHNOCENTRISM and XENOCENTRISM from the slides?',
+ opts:['They describe the same attitude differently','Ethnocentrism is positive; Xenocentrism is negative','Ethnocentrism = belief that YOUR culture is superior; Xenocentrism = belief that ANOTHER culture is superior to your own','Ethnocentrism applies only within groups; Xenocentrism applies across nations'],ans:2,
+ exp:'<strong>From the slides:</strong> "Ethnocentrism — belief that one\'s own culture is superior to all others." "Xenocentrism — belief that another culture is superior to one\'s own, often leading to admiration and idolization of foreign cultures while devaluing one\'s own."'},
+
+{type:'what',mod:'M4 · Psychological',
+ text:'In Freud\'s model, which psychic structure operates on the "Reality Principle" and acts as the decision-making/executive branch of the self?',
+ opts:['Id — seeks immediate pleasure','Superego — represents moral ideals','Ego — balances Id demands against what is actually possible','Preconscious — between conscious and unconscious'],ans:2,
+ exp:'<strong>Ego = Reality Principle.</strong> From the slides: "It is the sole region of the mind that is in contact with the external world. It is the decision-making or executive branch of the self." Id = Pleasure Principle. Superego = Moralistic/Idealistic Principle.'},
+
+{type:'what',mod:'M4 · Psychological',
+ text:'Carl Rogers\' Person-Centered Theory identifies THREE components of self-concept. Which set is correct?',
+ opts:['Id, Ego, Superego','Persona, Shadow, Self','Self-image, Ideal Self, Self-Esteem','Material Self, Social Self, Spiritual Self'],ans:2,
+ exp:'<strong>Rogers\' 3 components:</strong> (1) Self-image — how you perceive yourself in the present moment. (2) Ideal self — the person you wish to become. (3) Self-esteem — the evaluation and judgment you place upon yourself. Congruence (small gap between self-image and ideal self) = high self-worth.'},
+
+{type:'what',mod:'M7 · Material',
+ text:'In William James\'s Material Self, the four components are ranked from most to least intimate. Which is correctly ordered?',
+ opts:['Home → Family → Clothes → Body','Body → Family → Clothes → Home','Body → Clothes → Immediate Family → Home','Clothes → Body → Home → Family'],ans:2,
+ exp:'<strong>Correct order (most to least intimate):</strong> Body → Clothes → Immediate Family → Home. From the slides: "William James identified the body as the innermost aspect of the material self." Home is where identity is built but is the furthest extension.'},
+
+{type:'what',mod:'M8 · Spiritual',
+ text:'According to the module, what is the KEY distinction between Spirituality and Religion?',
+ opts:['Religion is older; Spirituality is a modern concept','Spirituality = organized institution with doctrines; Religion = personal journey','Spirituality = a personal journey of meaning-making that can exist without religion; Religion = organized institution with doctrines and rituals','They are identical — one cannot exist without the other'],ans:2,
+ exp:'From the slides: "Religiosity involves deep connection to organized religion, following doctrines, participating in rituals, and being part of communities, while spirituality is a personal journey." Spirituality can exist without religion.'},
+
+{type:'what',mod:'M9 · Digital',
+ text:'The module describes FIVE self-presentation strategies. Which strategy aims for NURTURANCE by appearing helpless or unknowing?',
+ opts:['Self-Promotion (wants Respect)','Ingratiation (wants Affection)','Intimidation (wants Fear)','Supplication (wants Nurturance)'],ans:3,
+ exp:'<strong>Supplication.</strong> From the slides: "The person using supplication would like to appear helpless. He/she aims to achieve nurturance from others. This person would act as if they know less than others so people will help them out." Five strategies: Self-Promotion, Ingratiation, Exemplification, Intimidation, Supplication.'},
+
+{type:'what',mod:'M10 · Political',
+ text:'What distinguishes the Filipino weakness "Extreme Personalism" from the strength "Pakikipagkapwa-tao"?',
+ opts:['They describe the same behavior from different angles','Pakikipagkapwa-tao = deep sense of shared humanity / STRENGTH; Extreme Personalism = over-prioritizing personal relationships over merit / WEAKNESS','Extreme Personalism is a strength; Pakikipagkapwa-tao is a weakness','Both are weaknesses that stem from colonial mentality'],ans:1,
+ exp:'<strong>Pakikipagkapwa-tao</strong> (strength) = treating others as equals; deep sense of shared humanity — the foundation of Filipino hospitality. <strong>Extreme Personalism</strong> (weakness) = over-prioritizing personal relationships over merit, objectivity, and the common good (e.g., nepotism).'},
+
+// ── EXACT SLIDE QUOTES ─────────────────────────────
+
+{type:'quote',mod:'M1 · Philosophical',
+ quoteText:'The self grows out of society\'s perception.',
+ qLabel:'This exact phrase from the sociological self slides is attributed to:',
+ opts:['George Herbert Mead','Jean Baudrillard','Charles Horton Cooley','Immanuel Kant'],ans:2,
+ exp:'<strong>Charles Horton Cooley (1902).</strong> This is the single-sentence core of the Looking-Glass Self theory. Your self-concept does not arise from your own inner reflection alone — it emerges from imagining how others perceive and judge you.'},
+
+{type:'quote',mod:'M1 · Philosophical',
+ quoteText:'I act therefore I am.',
+ qLabel:'This philosophical principle from the slides belongs to which thinker?',
+ opts:['Sigmund Freud','René Descartes','Gilbert Ryle','Paul Churchland'],ans:2,
+ exp:'<strong>Gilbert Ryle.</strong> The slides quote this directly as Ryle\'s principle. Contrast with Descartes\' "I think therefore I am." For Ryle, the self is behavior — not hidden thought or an inner ghost.'},
+
+{type:'quote',mod:'M4 · Psychological',
+ quoteText:'The ego is first and foremost a body ego.',
+ qLabel:'The slides attribute this description of the ego to which theorist?',
+ opts:['Carl Jung','William James','Wilhelm Reich','Sigmund Freud'],ans:3,
+ exp:'<strong>Sigmund Freud.</strong> The slide states: "At the heart of Freud\'s perspective lies the concept of the ego, which he famously described as \'first and foremost a body ego.\' This suggests that our initial sense of self is rooted in our physical being."'},
+
+{type:'quote',mod:'M2 · Sociological',
+ quoteText:'We have as many social selves as there are individuals who recognize us and carry an image of us in their minds.',
+ qLabel:'This statement about the Social Self from the slides belongs to:',
+ opts:['Charles Horton Cooley','Jean Baudrillard','George Herbert Mead','William James'],ans:3,
+ exp:'<strong>William James.</strong> This is from his description of the Social Self — one of the three components of the Me-self. It explains why we present ourselves differently depending on who we are with, and why social context so powerfully shapes self-perception.'},
+
+{type:'quote',mod:'M8 · Spiritual',
+ quoteText:'Spirituality is the aspect of humanity that refers to the way individuals seek and express meaning and purpose, as well as the way they experience their connectedness to the moment, to self, to others, to nature, and to the significant or sacred.',
+ qLabel:'This is the module\'s definition of:',
+ opts:['Religion as an organized institution','Logotherapy','The definition of Spirituality used in the module','The goal of Viktor Frankl\'s therapy'],ans:2,
+ exp:'<strong>Definition of Spirituality</strong> as given verbatim in the module slides. Key elements: meaning-seeking, connectedness (to self, others, nature, the sacred), and personal journey — as distinct from organized religion, which follows established doctrines and rituals.'},
+
+{type:'quote',mod:'M7 · Material',
+ quoteText:'The self is the totality of all that a person can call his or hers.',
+ qLabel:'This foundational slide quote on the Material Self is attributed to:',
+ opts:['Jean Baudrillard','Russell Belk','William James','Sigmund Freud'],ans:2,
+ exp:'<strong>William James.</strong> This defines the scope of the material self. Possessions are viewed as extensions of individual identity. The slide continues: "Such possessions are viewed as extensions of individuals\' identities."'},
+
+{type:'quote',mod:'M9 · Digital',
+ quoteText:'In modern era identity is described as fixed, stable and unitary. In post modern period identity is considered as fluid, multiple and socially constructed.',
+ qLabel:'This contrast from the Digital Self slides describes:',
+ opts:['The difference between cyberbullying and cyber harassment','How Freud viewed identity across life stages','The shift from modern to postmodern concepts of digital identity','The difference between digital literacy and internet disembodiment'],ans:2,
+ exp:'<strong>Modern vs. Postmodern identity.</strong> This is quoted directly from the slides. Modern era = one stable, consistent self. Postmodern era = identity is fragmented, context-dependent — your Instagram self, LinkedIn self, and classroom self are all "real" but none is complete.'},
+
+{type:'quote',mod:'M2 · Sociological',
+ quoteText:'Postmodern person has become insatiable consumer and may never be satisfied in his or her life. Therefore, the self may be in a never ending search for prestige in the postmodern society.',
+ qLabel:'This statement from the sociological self slides is the view of:',
+ opts:['Gerry Lanuza','Charles Horton Cooley','George Herbert Mead','Jean Baudrillard'],ans:3,
+ exp:'<strong>Jean Baudrillard.</strong> The slides state this directly. Advertisement and mass media influence people to consume goods not for their primary value and utility, but for the feeling of goodness and power compared to others — creating an endlessly unsatisfied self.'},
+
+// ── TRUE OR FALSE — SPOT THE CHANGE ───────────────
+// answer 0 = TRUE (statement matches the slides)
+// answer 1 = FALSE (one or more words were changed)
+
+{type:'tf',mod:'M1 · Philosophical',
+ stmtHtml:'Ryle\'s concept of the human self provided the philosophical principle, "<span class="changed">I think</span> therefore I am." In short, the self is the same as bodily behavior.',
+ opts:['True','False'],ans:1,
+ exp:'<strong>FALSE.</strong> The changed words are "<em>I think</em>." The slides say Ryle\'s principle is <strong>"I act therefore I am"</strong> — not "I think." "I think therefore I am" is <strong>Descartes\'</strong> cogito. Ryle rejected Descartes and placed the self entirely in observable behavior.'},
+
+{type:'tf',mod:'M4 · Psychological',
+ stmtHtml:'Sigmund Freud famously described the <span class="changed">superego</span> as "first and foremost a body ego," suggesting our initial sense of self is rooted in our physical being.',
+ opts:['True','False'],ans:1,
+ exp:'<strong>FALSE.</strong> The changed word is "<em>superego</em>." The slides say Freud described the <strong>ego</strong> — not the superego — as "first and foremost a body ego." The superego is the moral/idealistic component governed by the moralistic principle.'},
+
+{type:'tf',mod:'M2 · Sociological',
+ stmtHtml:'According to Cooley\'s Looking-Glass Self, the third step is: "We develop our sense of self and respond through this perceived <span class="changed">opinion</span> of others."',
+ opts:['True','False'],ans:1,
+ exp:'<strong>FALSE.</strong> The changed word is "<em>opinion</em>." The slides say the third step is: "We develop our sense of self and respond through this perceived <strong>judgement</strong> of others." The word is judgement — not opinion — because you are imagining how others evaluate you.'},
+
+{type:'tf',mod:'M2 · Sociological',
+ stmtHtml:'In Mead\'s theory, the "<span class="changed">I</span>" represents the internalized attitudes and demands of other people and the individual\'s awareness of those demands.',
+ opts:['True','False'],ans:1,
+ exp:'<strong>FALSE.</strong> That description belongs to the <strong>"Me"</strong>, not the "I." From the slides: "ME — Objective element of the self that represents internalized attitudes and demands of other people." The "I" is the subjective element — the spontaneous and unique side of the individual.'},
+
+{type:'tf',mod:'M1 · Philosophical',
+ stmtHtml:'According to Aristotle, the soul is <span class="changed">immortal</span> and continues to exist after the death of the physical body.',
+ opts:['True','False'],ans:1,
+ exp:'<strong>FALSE.</strong> The changed word is "<em>immortal</em>." That is <strong>Plato\'s</strong> view. Aristotle\'s position from the slides is the opposite: "The soul dies along with the body." The soul is the Form of the body — inseparable from it. No body = no soul.'},
+
+{type:'tf',mod:'M4 · Psychological',
+ stmtHtml:'According to Carl Rogers, the closer our self-image and <span class="changed">ought-self</span> are to each other, the more consistent or congruent we are and the higher our sense of self-worth.',
+ opts:['True','False'],ans:1,
+ exp:'<strong>FALSE.</strong> The changed words are "<em>ought-self</em>." From the slides: "The closer our self-image and <strong>ideal-self</strong> are to each other, the more consistent or congruent we are." "Ought self" is from <strong>Higgins\'</strong> Self-Discrepancy Theory, not Rogers.'},
+
+{type:'tf',mod:'M5 · Physical',
+ stmtHtml:'Santrock (2016) recognized puberty as the most essential marker of the beginning of <span class="changed">adulthood</span>.',
+ opts:['True','False'],ans:1,
+ exp:'<strong>FALSE.</strong> The changed word is "<em>adulthood</em>." The slide states exactly: "Santrock (2016) recognized puberty as the most essential marker of the beginning of <strong>adolescence</strong>." Puberty triggers and marks the start of adolescence — not adulthood.'},
+
+{type:'tf',mod:'M5 · Physical',
+ stmtHtml:'Colorism is defined as "the prejudicial or preferential treatment of <span class="changed">different-race</span> people based solely on the color of their skin."',
+ opts:['True','False'],ans:1,
+ exp:'<strong>FALSE.</strong> The changed words are "<em>different-race</em>." From the slides: colorism is "the prejudicial or preferential treatment of <strong>same-race</strong> people based solely on the color of their skin." Colorism operates WITHIN a racial group — distinct from racism, which operates across racial groups.'},
+
+{type:'tf',mod:'M7 · Material',
+ stmtHtml:'Jean Baudrillard declared that postmodern individuals achieve self-identity through prestige symbols that they consume. Postmodern person has become insatiable consumer and may never be satisfied in his or her life.',
+ opts:['True','False'],ans:0,
+ exp:'<strong>TRUE.</strong> This matches the slides exactly. Baudrillard\'s key claim: mass media and advertisement influence people to consume goods not for their utility but for "the feeling of goodness and power when compared to others" — creating an insatiable, endlessly searching self.'},
+
+{type:'tf',mod:'M8 · Spiritual',
+ stmtHtml:'Viktor Frankl identified three sources of meaning: Love, Work, and <span class="changed">Pleasure</span>.',
+ opts:['True','False'],ans:1,
+ exp:'<strong>FALSE.</strong> The changed word is "<em>Pleasure</em>." Frankl\'s actual third source is <strong>Suffering</strong> — finding meaning in unavoidable suffering, enduring it to achieve growth. "Pleasure" is Freud\'s primary drive, which Frankl explicitly disagreed with as the primary human motivation.'},
+
+{type:'tf',mod:'M1 · Philosophical',
+ stmtHtml:'John Locke believed the human mind at birth is a tabula rasa — a blank slate — and that the self or personal identity is constructed primarily from sense experiences.',
+ opts:['True','False'],ans:0,
+ exp:'<strong>TRUE.</strong> This matches the slides accurately. Locke: "For Locke, the human mind at birth is tabula rasa or blank slate. The self or personal identity is constructed primarily from sense experiences — what we see, hear, smell, taste, and feel."'},
+
+{type:'tf',mod:'M9 · Digital',
+ stmtHtml:'Cyber harassment is defined as the use of ICT to harass, control, manipulate, or habitually disparage a person, <span class="changed">with</span> a direct or implied threat of physical harm.',
+ opts:['True','False'],ans:1,
+ exp:'<strong>FALSE.</strong> The changed word is "<em>with</em>." The slide definition specifies cyber harassment occurs <strong>WITHOUT</strong> a direct or implied threat of physical harm. That absence of physical threat is exactly what distinguishes cyber harassment from cyberbullying.'},
+
+{type:'tf',mod:'M4 · Psychological',
+ stmtHtml:'The ID is the completely unconscious, impulsive, child-like portion of the psyche that operates on the "Pleasure Principle" and seeks immediate gratification.',
+ opts:['True','False'],ans:0,
+ exp:'<strong>TRUE.</strong> This matches the slides exactly: "ID — It is the completely unconscious, impulsive, child-like portion of the psyche that operates on the \'PLEASURE PRINCIPLE\' and is the source of basic impulses and drives. It seeks immediate pleasure and gratification."'},
+
+{type:'tf',mod:'M2 · Sociological',
+ stmtHtml:'Mead\'s Game Stage begins at approximately <span class="changed">3–5 years old</span>, when children start to view themselves in relation to others.',
+ opts:['True','False'],ans:1,
+ exp:'<strong>FALSE.</strong> The changed ages "<em>3–5 years old</em>" describe the <strong>Play Stage</strong>. The <strong>Game Stage</strong> begins during early school years — <strong>8–9 years old</strong>. At that stage, children understand not only their own social position but also those of others, completing the self.'},
+
+{type:'tf',mod:'M10 · Political',
+ stmtHtml:'Pakikipagkapwa-tao is listed by Licuanan as a WEAKNESS of Filipino character because it leads to extreme personalism.',
+ opts:['True','False'],ans:1,
+ exp:'<strong>FALSE.</strong> Pakikipagkapwa-tao is a <strong>STRENGTH</strong>, not a weakness. It means treating others as equals with a deep sense of shared humanity. <strong>Extreme Personalism</strong> is the weakness — over-prioritizing personal relationships over merit. These are two distinct and separate concepts in Licuanan\'s framework.'},
+
+{type:'tf',mod:'M1 · Philosophical',
+ stmtHtml:'Merleau-Ponty\'s view is captured in the phrase "I <span class="changed">HAVE</span> my body," meaning the body is a subject — what you do to your body, you do to yourself.',
+ opts:['True','False'],ans:1,
+ exp:'<strong>FALSE.</strong> The changed word is "<em>HAVE</em>." Merleau-Ponty\'s actual position is <strong>"I AM my body."</strong> The slides contrast the two views explicitly: "I HAVE my body" = body as object/possession (prone to abuse, disposal). "I AM my body" = body as subject, part of who you truly are.'},
+
+];
+
+// ═══════ THINKERS ═══════
+const THINKERS = [
+  {n:'Socrates',f:true},{n:'Plato',f:true},{n:'Aristotle',f:true},{n:'Descartes',f:false},
+  {n:'David Hume',f:false},{n:'John Locke',f:false},{n:'Kant',f:false},{n:'Merleau-Ponty',f:false},
+  {n:'Gilbert Ryle',f:false},{n:'Churchland',f:false},{n:'Cooley',f:true},{n:'G.H. Mead',f:false},
+  {n:'Baudrillard',f:false},{n:'Van Gennep',f:false},{n:'Freud',f:true},{n:'Carl Jung',f:false},
+  {n:'Carl Rogers',f:false},{n:'Winnicott',f:false},{n:'Higgins',f:false},{n:'Bandura',f:false},
+  {n:'B.F. Skinner',f:false},{n:'Wilhelm Reich',f:false},{n:'Viktor Frankl',f:true},
+  {n:'William James',f:true},{n:'Patricia Licuanan',f:true},{n:'Murray Bowen',f:false},
+];
+
+// ═══════ STATE ═══════
+let pool=[],idx=0,score=0,answered=false,wrongBank=[],catStats={};
+
+function init(){
+  const sc=document.getElementById('thinkerShowcase');
+  THINKERS.forEach(t=>{const c=document.createElement('div');c.className='thinker-chip'+(t.f?' featured':'');c.textContent=t.n;sc.appendChild(c);});
+  document.getElementById('cnt-who').textContent=Q.filter(q=>q.type==='who').length+' questions';
+  document.getElementById('cnt-what').textContent=Q.filter(q=>q.type==='what').length+' questions';
+  document.getElementById('cnt-quote').textContent=Q.filter(q=>q.type==='quote').length+' questions';
+  document.getElementById('cnt-tf').textContent=Q.filter(q=>q.type==='tf').length+' questions';
+  document.getElementById('cnt-all').textContent=Q.length+' questions';
+}
+
+function shuffle(a){const r=[...a];for(let i=r.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[r[i],r[j]]=[r[j],r[i]];}return r;}
+
+function startMode(mode){
+  if(mode==='who') pool=shuffle(Q.filter(q=>q.type==='who'));
+  else if(mode==='what') pool=shuffle(Q.filter(q=>q.type==='what'));
+  else if(mode==='quote') pool=shuffle(Q.filter(q=>q.type==='quote'));
+  else if(mode==='tf') pool=shuffle(Q.filter(q=>q.type==='tf'));
+  else pool=shuffle(Q);
+  idx=0;score=0;wrongBank=[];catStats={};
+  showScreen('quiz');renderQ();
+}
+function retryWrong(){if(!wrongBank.length){alert('No wrong answers!');return;}pool=shuffle(wrongBank);idx=0;score=0;wrongBank=[];catStats={};showScreen('quiz');renderQ();}
+
+function renderQ(){
+  const q=pool[idx];answered=false;
+  document.getElementById('qCounter').textContent='Q '+(idx+1)+' / '+pool.length;
+  document.getElementById('scoreDisplay').textContent='Score: '+score;
+  document.getElementById('progressFill').style.width=(idx/pool.length*100)+'%';
+  const badge=document.getElementById('qBadge');
+  const bmap={who:['Who Said / Did This?','who'],what:['What Did They Believe?','what'],quote:['Exact Slide Quote — Who Said It?','quote'],tf:['True or False — Spot the Change','tf']};
+  const [label,cls]=bmap[q.type]||['Question',''];
+  badge.textContent=label;badge.className='q-badge '+cls;
+  document.getElementById('qModLabel').textContent=q.mod;
+  document.getElementById('explanation').style.display='none';
+  document.getElementById('nextBtn').disabled=true;
+  document.getElementById('nextBtn').textContent=idx===pool.length-1?'See Results':'Next →';
+
+  const body=document.getElementById('qBody');
+  if(q.type==='quote'){
+    body.innerHTML=`<div class="q-quote-block"><span class="q-quote-mark">"</span><div class="q-quote-text">${q.quoteText}</div></div><div class="q-question-label">${q.qLabel}</div>`;
+  } else if(q.type==='tf'){
+    body.innerHTML=`<div class="q-tf-block"><div class="q-tf-stmt">${q.stmtHtml}</div></div>`;
+  } else {
+    body.innerHTML=`<div class="q-plain-wrap"><div class="q-text">${q.text}</div></div>`;
+  }
+
+  const oc=document.getElementById('optionsContainer');oc.innerHTML='';
+  const L=['A','B','C','D'];
+  q.opts.forEach((opt,i)=>{
+    const d=document.createElement('div');d.className='option';
+    d.innerHTML=`<span class="opt-key">${L[i]}</span><span>${opt}</span>`;
+    d.onclick=()=>pick(i);oc.appendChild(d);
+  });
+}
+
+function pick(sel){
+  if(answered)return;answered=true;
+  const q=pool[idx];
+  document.querySelectorAll('.option').forEach((o,i)=>{
+    o.classList.add('locked');
+    if(i===q.ans)o.classList.add('correct');
+    else if(i===sel&&sel!==q.ans)o.classList.add('wrong');
+    else o.classList.add('revealed');
+    o.onclick=null;
+  });
+  if(!catStats[q.mod])catStats[q.mod]={correct:0,total:0};
+  catStats[q.mod].total++;
+  if(sel===q.ans){score++;catStats[q.mod].correct++;}
+  else wrongBank.push(q);
+  document.getElementById('explanation').innerHTML=q.exp;
+  document.getElementById('explanation').style.display='block';
+  document.getElementById('nextBtn').disabled=false;
+  document.getElementById('scoreDisplay').textContent='Score: '+score;
+}
+
+function nextQuestion(){idx++;if(idx>=pool.length)showRes();else renderQ();}
+
+function showRes(){
+  document.getElementById('progressFill').style.width='100%';
+  const total=pool.length,pct=Math.round(score/total*100);
+  showScreen('results');
+  const el=document.getElementById('resPct');
+  el.textContent=pct+'%';
+  el.className='results-pct '+(pct>=80?'good':pct>=60?'ok':'low');
+  document.getElementById('resFrac').textContent=score+' / '+total+' correct';
+  const msgs={
+    good:['"Know thyself" — and you do. Socrates approves.','The thinkers would recognize you as one of their own.','Outstanding. You\'ve earned your philosopher\'s robe.'],
+    ok:  ['"The unexamined list is worth reviewing." — Almost Socrates.','Solid footing. A few more rounds and you\'ll own this.','You\'re getting there. Focus on what you missed.'],
+    low: ['"We are what we repeatedly study." — Almost Aristotle.','The Shadow knows you need more review. So does Jung.','Keep going — every round builds understanding.']
+  };
+  const b=pct>=80?'good':pct>=60?'ok':'low';
+  document.getElementById('resMsg').textContent=msgs[b][Math.floor(Math.random()*3)];
+  const bd=document.getElementById('breakdown');
+  bd.innerHTML='<div class="breakdown-head">Breakdown by Module</div>';
+  Object.entries(catStats).forEach(([mod,s])=>{
+    if(!s.total)return;
+    const p=Math.round(s.correct/s.total*100);
+    const color=p>=80?'var(--correct)':p>=60?'var(--accent)':'var(--wrong)';
+    const row=document.createElement('div');row.className='bd-row';
+    const parts=mod.split('·');
+    row.innerHTML=`<span class="bd-label">${(parts[0]||'').trim()}</span><span class="bd-name">${(parts[1]||'').trim()}</span><div class="bd-bar-wrap"><div class="bd-bar" style="width:${p}%;background:${color}"></div></div><span class="bd-frac">${s.correct}/${s.total}</span>`;
+    bd.appendChild(row);
+  });
+}
+
+function showScreen(id){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));document.getElementById(id).classList.add('active');window.scrollTo(0,0);}
+function goHome(){showScreen('home');}
+init();
+</script>
+</body>
+</html>
